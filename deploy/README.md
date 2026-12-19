@@ -46,10 +46,12 @@ cd /var/lib/caddymanager
 runuser -u caddymanager -- env HOME=/var/lib/caddymanager sh -c '
   cd /opt/caddymanager/backend  && npm ci && NODE_ENV=production npm run generate-build-info &&
   cd /opt/caddymanager/frontend && npm ci && NODE_ENV=production npm run build &&
-  pm2 start /etc/caddymanager/ecosystem.config.js && pm2 save'
+  pm2 start /etc/caddymanager/ecosystem.config.js && pm2 save && pm2 kill'
 
-# start that user's pm2 (and the backend) on boot: unit pm2-caddymanager
+# run that user's pm2 (and the backend) from systemd: unit pm2-caddymanager.
+# `pm2 startup` only enables the unit; start it now.
 pm2 startup systemd -u caddymanager --hp /var/lib/caddymanager
+systemctl start pm2-caddymanager
 
 # web server
 cp /opt/caddymanager/deploy/Caddyfile.example /etc/caddy/Caddyfile
@@ -74,9 +76,12 @@ site kept as a locked site so it is always part of what gets applied:
    `/etc/caddy/Caddyfile`. It becomes one site per block.
 3. **Sites**: edit the UI site and tick **Locked**, so it cannot be disabled,
    unlinked or deleted by accident.
-4. Switch the server to **Sites** mode and open **Preview & apply**: it should
-   report that the running config already matches. Apply it once, so
-   CaddyManager records what it applied and reports drift from then on.
+4. Switch the server to **Sites** mode and open **Preview & apply**: the
+   changes should be at most one line, the `hide` list of `file_server`
+   (`/etc/caddy/Caddyfile` → `./Caddyfile`). Caddy hides its own config file
+   from file servers and names it after the file it was loaded from; the
+   adapt API has no file name. Apply it once, so CaddyManager records what it
+   applied and reports drift from then on.
 5. Make Caddy keep what was applied across restarts. By default the packaged
    `caddy.service` loads `/etc/caddy/Caddyfile` on every start and reload, and
    throws away whatever CaddyManager applied. Override it:
