@@ -10,6 +10,8 @@ const { getDB, connectToSQLite } = require('../../services/sqliteService');
  */
 
 const HISTORY_LIMIT = 20;
+// list in composition order: global options, snippets, sites
+const KIND_ORDER_SQL = "CASE kind WHEN 'global' THEN 0 WHEN 'snippet' THEN 1 ELSE 2 END";
 const KINDS = ['global', 'snippet', 'site'];
 
 function db() {
@@ -94,7 +96,7 @@ const CaddySiteSQLiteModel = {
 	},
 
 	findAll() {
-		const rows = db().prepare('SELECT * FROM caddy_sites ORDER BY kind, name, id').all();
+		const rows = db().prepare(`SELECT * FROM caddy_sites ORDER BY ${KIND_ORDER_SQL}, name, id`).all();
 		const links = linksFor(rows.map(r => r.id));
 		return rows.map(r => formatRow(r, links.get(r.id)));
 	},
@@ -108,7 +110,7 @@ const CaddySiteSQLiteModel = {
 		const rows = db().prepare(`SELECT s.*, l.enabled AS linkEnabled
 			FROM caddy_sites s JOIN caddy_site_servers l ON l.siteId = s.id
 			WHERE l.serverId = ? ${enabledOnly ? 'AND l.enabled = 1' : ''}
-			ORDER BY s.name, s.id`).all(serverId);
+			ORDER BY ${KIND_ORDER_SQL.replace('kind', 's.kind')}, s.name, s.id`).all(serverId);
 		const links = linksFor(rows.map(r => r.id));
 		return rows.map(r => ({ ...formatRow(r, links.get(r.id)), enabled: !!r.linkEnabled }));
 	},
