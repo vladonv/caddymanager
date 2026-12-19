@@ -31,9 +31,13 @@ main() {
 
 	if [ "$(id -u)" = 0 ] && id "$APP_USER" >/dev/null 2>&1; then
 		app_home=$(getent passwd "$APP_USER" | cut -d: -f6)
+		script=$(readlink -f "$0")
+		# the caller's cwd (e.g. /root) may be unreadable for APP_USER, and
+		# processes spawned by pm2 inherit it
+		cd "$app_home"
 		exec runuser -u "$APP_USER" -- env HOME="$app_home" \
 			APP_DIR="$APP_DIR" APP_USER="$APP_USER" PM2_APP="$PM2_APP" \
-			NO_PULL="${NO_PULL:-0}" sh "$0" "$@"
+			NO_PULL="${NO_PULL:-0}" sh "$script" "$@"
 	fi
 
 	cd "$APP_DIR"

@@ -6,7 +6,7 @@
 //
 // After editing this file, reload it as that user (a plain
 // `pm2 restart <name>` does not re-read it):
-//   runuser -u caddymanager -- env HOME=/var/lib/caddymanager \
+//   cd /var/lib/caddymanager && runuser -u caddymanager -- env HOME=/var/lib/caddymanager \
 //     sh -c 'pm2 startOrReload /etc/caddymanager/ecosystem.config.js --update-env && pm2 save'
 
 const fs = require('fs');

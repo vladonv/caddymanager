@@ -38,7 +38,10 @@ install -m 640 -g caddymanager /opt/caddymanager/deploy/ecosystem.config.example
 chgrp caddymanager /etc/caddymanager/jwt_secret
 $EDITOR /etc/caddymanager/ecosystem.config.js      # CORS_ORIGIN, paths, ...
 
-# install + build as the app user (no pm2 process yet: skip the restart step)
+# install + build as the app user (no pm2 process yet: skip the restart step).
+# Always run its commands from a directory it can read (not /root): processes
+# spawned by pm2 inherit the working directory.
+cd /var/lib/caddymanager
 runuser -u caddymanager -- env HOME=/var/lib/caddymanager sh -c '
   cd /opt/caddymanager/backend  && npm ci && NODE_ENV=production npm run generate-build-info &&
   cd /opt/caddymanager/frontend && npm ci && NODE_ENV=production npm run build &&
@@ -73,7 +76,7 @@ change its defaults; see the script header.
 pm2 commands for the backend must run as the app user, e.g.:
 
 ```sh
-runuser -u caddymanager -- env HOME=/var/lib/caddymanager pm2 logs caddymanager-backend
+cd /var/lib/caddymanager && runuser -u caddymanager -- env HOME=/var/lib/caddymanager pm2 logs caddymanager-backend
 ```
 
 ## Notes
