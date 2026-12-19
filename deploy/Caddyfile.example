@@ -9,8 +9,8 @@
 #
 # WARNING: if this same Caddy instance is also added as a managed server in
 # CaddyManager, applying a configuration to it replaces Caddy's whole running
-# config, including this site. Use a separate Caddy instance for the UI, or
-# include this site in the configurations you apply.
+# config, including this site. Manage it in sites mode with this site imported
+# and locked (deploy/README.md, "Managing the local Caddy").
 
 caddymanager.example.com {
 	# Runtime UI settings read by the frontend (frontend/src/services/configService.js)

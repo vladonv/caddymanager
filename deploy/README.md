@@ -10,6 +10,7 @@ backend.
 | `caddymanager-deploy.sh` | Pull, install, generate build info, build the frontend, restart the backend |
 | `ecosystem.config.example.js` | pm2 process definition and backend environment |
 | `Caddyfile.example` | Caddy site for the UI and the API proxy |
+| `caddy-resume.conf` | systemd drop-in for `caddy.service` when the local Caddy is managed in sites mode |
 
 ## Requirements
 
@@ -62,6 +63,38 @@ ln -s /opt/caddymanager/deploy/caddymanager-deploy.sh /usr/local/sbin/caddymanag
 Open the UI and sign in as `admin` / `caddyrocks`, then **change the password
 right away**.
 
+## Managing the local Caddy (the one serving the UI)
+
+The same Caddy can be managed by CaddyManager in **sites** mode, with the UI
+site kept as a locked site so it is always part of what gets applied:
+
+1. **Servers → Add Server**: API URL `http://127.0.0.1`, port `2019`, admin
+   API path `/config/`.
+2. On the server page, **Sites → Import Caddyfile**: paste
+   `/etc/caddy/Caddyfile`. It becomes one site per block.
+3. **Sites**: edit the UI site and tick **Locked**, so it cannot be disabled,
+   unlinked or deleted by accident.
+4. Switch the server to **Sites** mode and open **Preview & apply**: it should
+   report that the running config already matches. Apply it once, so
+   CaddyManager records what it applied and reports drift from then on.
+5. Make Caddy keep what was applied across restarts. By default the packaged
+   `caddy.service` loads `/etc/caddy/Caddyfile` on every start and reload, and
+   throws away whatever CaddyManager applied. Override it:
+
+   ```sh
+   install -d /etc/systemd/system/caddy.service.d
+   cp /opt/caddymanager/deploy/caddy-resume.conf /etc/systemd/system/caddy.service.d/caddymanager.conf
+   systemctl daemon-reload && systemctl restart caddy
+   ```
+
+   With `--resume`, Caddy starts from the last config it was given
+   (`autosave.json`); `/etc/caddy/Caddyfile` is only used when there is none,
+   so leave the UI site in it as a fallback. `systemctl reload caddy` then
+   re-loads `autosave.json` instead of the Caddyfile.
+
+To go back: remove the drop-in, `systemctl daemon-reload && systemctl restart
+caddy`, and switch the server back to **Config** mode.
+
 ## Updating
 
 ```sh
@@ -86,6 +119,6 @@ cd /var/lib/caddymanager && runuser -u caddymanager -- env HOME=/var/lib/caddyma
 - npm ≥ 12 runs dependency install scripts only when they are listed in
   `allowScripts` in `package.json`; the scripts that are not needed are
   explicitly denied there.
-- If the Caddy instance serving the UI is also managed by CaddyManager,
-  applying a configuration to it replaces the UI site too (see
-  `Caddyfile.example`).
+- If the Caddy instance serving the UI is managed by CaddyManager in
+  **config** mode, applying a configuration to it replaces the UI site too.
+  Use sites mode as described above.
