@@ -4,7 +4,8 @@ const auditService = require('../services/auditService');
 
 // Environment variables - should be properly configured in production
 const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key_for_development';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+// JWT_EXPIRATION is the name used in docker-compose.yml and .env.example
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || process.env.JWT_EXPIRATION || '24h';
 
 // Generate JWT token
 const generateToken = (userId) => {

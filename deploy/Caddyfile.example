@@ -1,0 +1,32 @@
+# Caddy site serving the CaddyManager UI (frontend/dist) and proxying the API
+# to the backend started by pm2 (see ecosystem.config.example.js).
+#
+#   cp deploy/Caddyfile.example /etc/caddy/Caddyfile   # or import it
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# Replace the site address with your domain to get automatic HTTPS, or use
+# ":80" for plain HTTP on any host name.
+#
+# WARNING: if this same Caddy instance is also added as a managed server in
+# CaddyManager, applying a configuration to it replaces Caddy's whole running
+# config, including this site. Use a separate Caddy instance for the UI, or
+# include this site in the configurations you apply.
+
+caddymanager.example.com {
+	# Runtime UI settings read by the frontend (frontend/src/services/configService.js)
+	handle /config {
+		header Content-Type "application/json"
+		respond `{"api_base_url": "/api/v1", "app_name": "Caddy Manager", "enable_dark_mode": "true"}`
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		root * /opt/caddymanager/frontend/dist
+		try_files {path} /index.html
+		encode gzip
+		file_server
+	}
+}
