@@ -24,8 +24,8 @@ ENV BUILD_DATE=$BUILD_DATE
 COPY package*.json ./
 
 # better-sqlite3 >= 13 ships N-API prebuilt binaries (ABI-stable across Node
-# versions), so no compiler toolchain is needed. npm >= 12 only runs install
-# scripts listed in package.json "allowScripts".
+# versions), so no compiler toolchain is needed. Its implicit node-gyp install
+# script is denied via package.json "allowScripts" (honoured by npm >= 12).
 RUN npm ci && chown -R node:node /usr/src/node-app
 
 # Copy project files and switch to unprivileged user for runtime
