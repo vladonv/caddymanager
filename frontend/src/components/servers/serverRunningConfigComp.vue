@@ -29,6 +29,13 @@
       <div v-else-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
         {{ error }}
       </div>
+      <div v-else-if="server?.mode === 'sites'" class="text-center py-10 text-gray-600 space-y-2">
+        <p class="font-medium">This server is in sites mode.</p>
+        <p class="text-sm text-gray-500">
+          Its config is composed from the sites attached to it (see <b>Sites</b> below) instead of one
+          whole configuration. "View Running Config" shows what Caddy runs now.
+        </p>
+      </div>
       <div v-else-if="activeConfig" class="space-y-4">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between pb-2 border-b border-gray-100">
           <div>
