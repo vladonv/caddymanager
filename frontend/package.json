@@ -8,7 +8,8 @@
     "generate-build-info": "node scripts/generateBuildInfo.js",
     "prebuild": "npm run generate-build-info",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "npm run generate-build-info"
   },
   "dependencies": {
     "@heroicons/vue": "^2.2.0",

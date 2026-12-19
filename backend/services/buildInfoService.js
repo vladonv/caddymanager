@@ -13,11 +13,13 @@ try {
   console.warn('⚠️ Could not load build info file:', error.message);
   console.warn('📁 Expected file location: build-info.js');
   
-  // Fallback build info if file doesn't exist
+  // Fallback build info if file doesn't exist (run `npm run generate-build-info`)
+  let pkg = {};
+  try { pkg = require('../package.json'); } catch (_) { /* ignore */ }
   buildInfo = {
-    name: 'caddymanager-backend',
-    version: 'unknown',
-    description: 'Caddy Manager Backend',
+    name: pkg.name || 'caddymanager-backend',
+    version: pkg.version || 'unknown',
+    description: pkg.description || 'Caddy Manager Backend',
     buildDate: new Date().toISOString(),
     buildNumber: 'local',
     nodeVersion: process.version,
@@ -26,6 +28,10 @@ try {
     error: 'Build info not generated: ' + error.message
   };
 }
+
+// Report the Node.js version actually running this process, not the one
+// that happened to generate build-info at build time.
+buildInfo = { ...buildInfo, buildNodeVersion: buildInfo.nodeVersion, nodeVersion: process.version };
 
 /**
  * Get complete build information

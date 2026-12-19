@@ -53,6 +53,12 @@ frontend/dist/
 # Exclude backend build artifacts
 backend/dist/
 
+# Generated build metadata (scripts/generateBuildInfo.js)
+backend/build-info.js
+backend/build-info.json
+frontend/public/build-info.json
+frontend/src/build-info.js
+
 # Exclude test output
 test-output/
 
