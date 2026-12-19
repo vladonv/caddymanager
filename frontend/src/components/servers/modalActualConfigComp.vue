@@ -92,7 +92,7 @@
                         </div>
                         <div class="text-sm text-gray-600">
                           <div class="flex items-start mb-1">
-                            <div class="font-medium text-tertiary w-20">Proxy to:</div>
+                            <div class="font-medium text-tertiary w-20">Targets:</div>
                             <div>{{ site.upstreamTargets.join(', ') }}</div>
                           </div>
                           <div v-if="site.listen && site.listen.length" class="flex items-start mb-1">
@@ -150,7 +150,7 @@
                     </div>
                   </div>
                   
-                  <div v-if="!hasSiteDefinitions && !hasAdminConfig && !hasLoggingConfig" class="text-center py-8 text-gray-500">
+                  <div v-if="!hasSiteDefinitions && !hasListenAddresses && !hasAdminConfig && !hasLoggingConfig" class="text-center py-8 text-gray-500">
                     <InformationCircleIcon class="h-12 w-12 mx-auto text-gray-400 mb-2" />
                     <p>No structured data could be parsed from this configuration.</p>
                     <p class="text-sm mt-1">Try viewing in JSON mode for the raw configuration.</p>
@@ -203,6 +203,7 @@
 </template>
 
 <script setup>
+import { extractSites } from '@/services/caddyConfigSites';
 import { ref, watch, computed } from 'vue';
 import { useCaddyConfigsStore } from '@/stores/caddyConfigsStore';
 import VueJsonPretty from 'vue-json-pretty';
@@ -312,111 +313,8 @@ const cancelAction = () => {
   emit('update:modelValue', false);
 };
 
-// Extract sites from Caddy config for structured view
-const parsedSites = computed(() => {
-  if (!configContent.value) return [];
-  
-  try {
-    const sites = [];
-    // Try to get server routes from HTTP app config
-    const httpServers = configContent.value?.apps?.http?.servers || {};
-    
-    for (const [serverName, serverConfig] of Object.entries(httpServers)) {
-      if (serverConfig.routes && Array.isArray(serverConfig.routes)) {
-        serverConfig.routes.forEach(route => {
-          // Extract host and other matchers
-          const hostnames = [];
-          let type = 'HTTP Proxy';
-          let upstreamTargets = [];
-          const options = {};
-          
-          // Get hostnames
-          if (route.match && Array.isArray(route.match)) {
-            route.match.forEach(matcher => {
-              if (matcher.host && Array.isArray(matcher.host)) {
-                hostnames.push(...matcher.host);
-              }
-              // Add other matchers to options
-              Object.entries(matcher)
-                .filter(([key]) => key !== 'host')
-                .forEach(([key, value]) => {
-                  options[key] = JSON.stringify(value);
-                });
-            });
-          }
-          
-          // Find handler type and upstream targets
-          if (route.handle && Array.isArray(route.handle)) {
-            route.handle.forEach(handler => {
-              // Detect common handler types
-              if (handler.handler === 'reverse_proxy') {
-                type = 'Reverse Proxy';
-                if (handler.upstreams && Array.isArray(handler.upstreams)) {
-                  upstreamTargets = handler.upstreams.map(upstream => upstream.dial || JSON.stringify(upstream));
-                }
-              } else if (handler.handler === 'file_server') {
-                type = 'File Server';
-                if (handler.root) {
-                  upstreamTargets = [handler.root];
-                }
-              } else if (handler.handler === 'static_response') {
-                type = 'Static Response';
-                if (handler.body) {
-                  upstreamTargets = [handler.body.substring(0, 50) + (handler.body.length > 50 ? '...' : '')];
-                }
-              } else if (handler.handler === 'subroute') {
-                // Look deeper into subroutes for handlers
-                if (handler.routes && Array.isArray(handler.routes)) {
-                  handler.routes.forEach(subroute => {
-                    if (subroute.handle && Array.isArray(subroute.handle)) {
-                      subroute.handle.forEach(subHandler => {
-                        if (subHandler.handler === 'reverse_proxy') {
-                          type = 'Reverse Proxy';
-                          if (subHandler.upstreams && Array.isArray(subHandler.upstreams)) {
-                            upstreamTargets = subHandler.upstreams.map(upstream => upstream.dial || JSON.stringify(upstream));
-                          }
-                        } else if (subHandler.handler === 'file_server') {
-                          type = 'File Server';
-                          if (subHandler.root) {
-                            upstreamTargets = [subHandler.root];
-                          }
-                        }
-                      });
-                    }
-                  });
-                }
-              } else {
-                if (!upstreamTargets.length) {
-                  type = handler.handler || 'Unknown';
-                }
-              }
-            });
-          }
-          
-          // Include listen addresses
-          const listen = serverConfig.listen || [];
-          
-          // Only add if we have hostnames
-          if (hostnames.length) {
-            sites.push({
-              serverName,
-              hostnames,
-              type,
-              upstreamTargets: upstreamTargets.length ? upstreamTargets : ['No target specified'],
-              listen,
-              options
-            });
-          }
-        });
-      }
-    }
-    
-    return sites;
-  } catch (err) {
-    console.error('Error parsing sites from configuration:', err);
-    return [];
-  }
-});
+// Sites summary for the structured view (services/caddyConfigSites.js)
+const parsedSites = computed(() => extractSites(configContent.value));
 
 const hasSiteDefinitions = computed(() => parsedSites.value.length > 0);
 
