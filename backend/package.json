@@ -15,7 +15,7 @@
   "dependencies": {
     "axios": "^1.6.2",
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^12.2.0",
+    "better-sqlite3": "^13.2.0",
     "cors": "^2.8.5",
     "deep-equal": "^2.2.3",
     "dotenv": "^16.3.1",
@@ -48,5 +48,13 @@
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.js"
     ]
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "better-sqlite3": true,
+    "@scarf/scarf": false,
+    "mongodb-memory-server": false
   }
 }

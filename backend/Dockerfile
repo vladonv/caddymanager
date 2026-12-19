@@ -1,5 +1,5 @@
 # Use a glibc-based Node image to avoid musl/glibc native-addon incompatibilities
-FROM node:20-bullseye-slim
+FROM node:26-trixie-slim
 
 RUN mkdir -p /usr/src/node-app && chown -R node:node /usr/src/node-app
 RUN mkdir -p /app/data && chown -R node:node /app/data
@@ -23,21 +23,10 @@ ENV BUILD_DATE=$BUILD_DATE
 
 COPY package*.json ./
 
-# Install dependencies as root. Prebuilt native binaries for glibc should now be compatible
-# with this base image; no need to force build-from-source.
+# better-sqlite3 >= 13 ships N-API prebuilt binaries (ABI-stable across Node
+# versions), so no compiler toolchain is needed. npm >= 12 only runs install
+# scripts listed in package.json "allowScripts".
 RUN npm ci && chown -R node:node /usr/src/node-app
-
-# Install build dependencies so native modules can be compiled inside the image
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends build-essential python3 libsqlite3-dev && \
-    rm -rf /var/lib/apt/lists/*
-
-# Force native modules to build from source inside this image so binaries are
-# compiled against the image's glibc version and avoid prebuilt binary mismatches.
-ENV npm_config_build_from_source=true
-
-# Install packages (builds native addons) and ensure node owns the app directory
-RUN npm ci --build-from-source --unsafe-perm && chown -R node:node /usr/src/node-app
 
 # Copy project files and switch to unprivileged user for runtime
 COPY --chown=node:node . .
