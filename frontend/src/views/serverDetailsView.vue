@@ -37,6 +37,9 @@
           <server-running-config-comp :server-id="id" />
         </div>
       </div>
+
+      <!-- Sites attached to this server (full width) -->
+      <server-sites-comp v-if="!isEditMode" :server-id="id" />
     </div>
   </div>
 </template>
@@ -47,6 +50,7 @@ import { useRouter } from 'vue-router'
 import { useCaddyServersStore } from '@/stores/caddyServersStore'
 import ServerDetailsComp from '@/components/servers/serverDetailsComp.vue'
 import ServerRunningConfigComp from '@/components/servers/serverRunningConfigComp.vue'
+import ServerSitesComp from '@/components/sites/serverSitesComp.vue'
 import PageTitleComp from '@/components/util/pageTitleComp.vue'
 import LoadingSpinnerComp from '@/components/util/loadingSpinnerComp.vue'
 

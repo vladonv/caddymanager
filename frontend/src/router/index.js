@@ -95,6 +95,15 @@ const router = createRouter({
       }
     },
     {
+      path: '/sites',
+      name: 'sites',
+      component: () => import('@/views/sitesView.vue'),
+      meta: {
+        requiresAuth: true,
+        title: 'Sites'
+      }
+    },
+    {
       path: '/configs',
       name: 'configs',
       component: () => import('@/views/configurationsView.vue'),

@@ -64,6 +64,12 @@ const navigationItems = computed(() => {
       icon: ServerIcon, 
       current: route.path.startsWith('/servers')
     },
+    {
+      name: 'Sites',
+      href: '/sites',
+      icon: GlobeAltIcon,
+      current: route.path.startsWith('/sites')
+    },
     { 
       name: 'Configurations', 
       href: '/configs', 
