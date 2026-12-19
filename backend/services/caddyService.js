@@ -129,7 +129,9 @@ class CaddyService {
       throw new Error('Server not found');
     }
     if (server.mode === 'sites') {
-      throw new Error('Server is in sites mode: its config is composed from its sites; apply those instead');
+      const err = new Error('Server is in sites mode: its config is composed from its sites; apply those instead');
+      err.status = 409;
+      throw err;
     }
     
     const axiosInstance = this.createAxiosInstance(server);

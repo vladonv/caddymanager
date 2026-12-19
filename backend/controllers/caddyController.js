@@ -344,7 +344,7 @@ const caddyController = {
       });
     } catch (error) {
       console.error('Error updating configuration:', error);
-      res.status(500).json({
+      res.status(error.status || 500).json({
         success: false,
         message: 'Error updating Caddy configuration',
         error: error.message
@@ -386,7 +386,7 @@ const caddyController = {
       });
     } catch (error) {
       console.error('Error loading configuration:', error);
-      res.status(500).json({
+      res.status(error.status || 500).json({
         success: false,
         message: 'Error loading Caddy configuration',
         error: error.message
