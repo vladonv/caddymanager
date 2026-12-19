@@ -88,11 +88,11 @@
                         </div>
                         <div class="text-sm text-gray-600">
                           <div class="flex items-start mb-1">
-                            <div class="font-medium text-tertiary w-20">Targets:</div>
-                            <div>{{ site.upstreamTargets.join(', ') }}</div>
+                            <div class="font-medium text-tertiary w-20 shrink-0">Targets:</div>
+                            <div class="min-w-0 break-all"><div v-for="(target, ti) in site.upstreamTargets" :key="ti">{{ target }}</div></div>
                           </div>
                           <div v-if="site.listen && site.listen.length" class="flex items-start mb-1">
-                            <div class="font-medium text-tertiary w-20">Listen on:</div>
+                            <div class="font-medium text-tertiary w-20 shrink-0">Listen on:</div>
                             <div>{{ site.listen.join(', ') }}</div>
                           </div>
                         </div>
