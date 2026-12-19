@@ -1,8 +1,9 @@
 # Installing without Docker (pm2 + Caddy)
 
 These files run CaddyManager directly on a host: the backend under
-[pm2](https://pm2.keymetrics.io/), the frontend as static files served by
-Caddy, which also proxies `/api/*` to the backend.
+[pm2](https://pm2.keymetrics.io/) as an unprivileged `caddymanager` user, the
+frontend as static files served by Caddy, which also proxies `/api/*` to the
+backend.
 
 | File | Purpose |
 |------|---------|
@@ -20,24 +21,31 @@ Caddy, which also proxies `/api/*` to the backend.
 
 ## First install
 
-```sh
-git clone https://github.com/vladonv/caddymanager.git /opt/caddymanager
+As root:
 
-# backend configuration (kept outside the repository)
-install -d -m 700 /etc/caddymanager
-install -m 600 /opt/caddymanager/deploy/ecosystem.config.example.js /etc/caddymanager/ecosystem.config.js
-(umask 077; openssl rand -hex 32 > /etc/caddymanager/jwt_secret)
-install -d /var/lib/caddymanager
+```sh
+# unprivileged user; its home holds the SQLite database, npm cache and pm2 state
+useradd --system --home-dir /var/lib/caddymanager --create-home \
+        --shell /usr/sbin/nologin caddymanager
+
+install -d -o caddymanager -g caddymanager /opt/caddymanager
+runuser -u caddymanager -- git clone https://github.com/vladonv/caddymanager.git /opt/caddymanager
+
+# backend configuration (outside the repository, readable by the app user only)
+install -d -m 750 -g caddymanager /etc/caddymanager
+install -m 640 -g caddymanager /opt/caddymanager/deploy/ecosystem.config.example.js /etc/caddymanager/ecosystem.config.js
+(umask 027; openssl rand -hex 32 > /etc/caddymanager/jwt_secret)
+chgrp caddymanager /etc/caddymanager/jwt_secret
 $EDITOR /etc/caddymanager/ecosystem.config.js      # CORS_ORIGIN, paths, ...
 
-# install + build (no pm2 process yet, so skip the restart step)
-cd /opt/caddymanager/backend  && npm ci && NODE_ENV=production npm run generate-build-info
-cd /opt/caddymanager/frontend && npm ci && NODE_ENV=production npm run build
+# install + build as the app user (no pm2 process yet: skip the restart step)
+runuser -u caddymanager -- env HOME=/var/lib/caddymanager sh -c '
+  cd /opt/caddymanager/backend  && npm ci && NODE_ENV=production npm run generate-build-info &&
+  cd /opt/caddymanager/frontend && npm ci && NODE_ENV=production npm run build &&
+  pm2 start /etc/caddymanager/ecosystem.config.js && pm2 save'
 
-# start the backend and make pm2 start it on boot
-pm2 start /etc/caddymanager/ecosystem.config.js
-pm2 save
-pm2 startup systemd
+# start that user's pm2 (and the backend) on boot: unit pm2-caddymanager
+pm2 startup systemd -u caddymanager --hp /var/lib/caddymanager
 
 # web server
 cp /opt/caddymanager/deploy/Caddyfile.example /etc/caddy/Caddyfile
@@ -58,8 +66,15 @@ caddymanager-deploy
 ```
 
 It runs `git pull --ff-only`, `npm ci` for both parts, regenerates build info,
-rebuilds the frontend and restarts the backend. `APP_DIR`, `PM2_APP` and
-`NO_PULL=1` change its defaults; see the script header.
+rebuilds the frontend and restarts the backend. Started as root, it re-runs
+itself as `caddymanager`. `APP_DIR`, `APP_USER`, `PM2_APP` and `NO_PULL=1`
+change its defaults; see the script header.
+
+pm2 commands for the backend must run as the app user, e.g.:
+
+```sh
+runuser -u caddymanager -- env HOME=/var/lib/caddymanager pm2 logs caddymanager-backend
+```
 
 ## Notes
 

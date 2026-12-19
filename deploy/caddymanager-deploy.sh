@@ -7,8 +7,12 @@
 #
 # Environment (all optional):
 #   APP_DIR   git checkout to deploy           (default: /opt/caddymanager)
+#   APP_USER  user owning APP_DIR and pm2      (default: caddymanager)
 #   PM2_APP   pm2 process name of the backend  (default: caddymanager-backend)
 #   NO_PULL   set to 1 to skip `git pull`
+#
+# Run it as APP_USER, or as root: root re-runs it as APP_USER (if that user
+# exists), so the checkout, npm cache and pm2 daemon all stay unprivileged.
 #
 # The pm2 process must already exist (pm2 start <ecosystem file>); this script
 # only restarts it. The frontend is built into frontend/dist, to be served by
@@ -22,7 +26,15 @@ main() {
 	set -eu
 
 	APP_DIR=${APP_DIR:-/opt/caddymanager}
+	APP_USER=${APP_USER:-caddymanager}
 	PM2_APP=${PM2_APP:-caddymanager-backend}
+
+	if [ "$(id -u)" = 0 ] && id "$APP_USER" >/dev/null 2>&1; then
+		app_home=$(getent passwd "$APP_USER" | cut -d: -f6)
+		exec runuser -u "$APP_USER" -- env HOME="$app_home" \
+			APP_DIR="$APP_DIR" APP_USER="$APP_USER" PM2_APP="$PM2_APP" \
+			NO_PULL="${NO_PULL:-0}" sh "$0" "$@"
+	fi
 
 	cd "$APP_DIR"
 

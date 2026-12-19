@@ -1,15 +1,13 @@
 // pm2 ecosystem file for the CaddyManager backend (non-Docker install).
 //
-// Copy outside the repository and keep it private, e.g.:
-//   install -d -m 700 /etc/caddymanager
-//   install -m 600 deploy/ecosystem.config.example.js /etc/caddymanager/ecosystem.config.js
-//   (umask 077; openssl rand -hex 32 > /etc/caddymanager/jwt_secret)
-//   install -d /var/lib/caddymanager
-//   pm2 start /etc/caddymanager/ecosystem.config.js && pm2 save
-//   pm2 startup systemd          # start pm2 (and the backend) on boot
+// Copy outside the repository, readable only by root and the app user;
+// see deploy/README.md for the full install steps. pm2 runs as the
+// unprivileged `caddymanager` user (HOME=/var/lib/caddymanager).
 //
-// After editing this file, reload it (a plain `pm2 restart <name>` does not
-// re-read it):  pm2 startOrReload /etc/caddymanager/ecosystem.config.js --update-env && pm2 save
+// After editing this file, reload it as that user (a plain
+// `pm2 restart <name>` does not re-read it):
+//   runuser -u caddymanager -- env HOME=/var/lib/caddymanager \
+//     sh -c 'pm2 startOrReload /etc/caddymanager/ecosystem.config.js --update-env && pm2 save'
 
 const fs = require('fs');
 
