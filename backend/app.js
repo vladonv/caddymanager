@@ -11,6 +11,7 @@ const routes = require('./router');
 // Create Express app
 const app = express();
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST; // optional bind address, e.g. 127.0.0.1
 
 
 // Select and connect to the configured database engine
@@ -72,10 +73,12 @@ app.use((req, res) => {
 
 // Start the server only if not in test environment
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
-    console.log(`Caddy Manager API server listening on port ${PORT}`);
+  const onListen = () => {
+    console.log(`Caddy Manager API server listening on ${HOST || '*'}:${PORT}`);
     console.log(`Ping service is running: ${pingService.getPingServiceStatus().running}`);
-  });
+  };
+  if (HOST) app.listen(PORT, HOST, onListen);
+  else app.listen(PORT, onListen);
 }
 
 // Handle graceful shutdown
