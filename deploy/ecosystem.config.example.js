@@ -8,8 +8,8 @@
 //   pm2 start /etc/caddymanager/ecosystem.config.js && pm2 save
 //   pm2 startup systemd          # start pm2 (and the backend) on boot
 //
-// After editing this file: pm2 restart caddymanager-backend --update-env
-// (or: pm2 delete caddymanager-backend && pm2 start <this file>).
+// After editing this file, reload it (a plain `pm2 restart <name>` does not
+// re-read it):  pm2 startOrReload /etc/caddymanager/ecosystem.config.js --update-env && pm2 save
 
 const fs = require('fs');
 
