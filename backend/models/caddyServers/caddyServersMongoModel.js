@@ -41,6 +41,12 @@ const caddyServerSchema = new mongoose.Schema({
     enum: ['online', 'offline', 'unknown'],
     default: 'unknown'
   },
+  // 'config' = one whole JSON configuration; 'sites' is SQLite-only for now
+  mode: {
+    type: String,
+    enum: ['config'],
+    default: 'config'
+  },
   // Reference to the active configuration
   activeConfig: {
     type: Schema.Types.ObjectId,

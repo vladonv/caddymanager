@@ -225,6 +225,23 @@ describe('CaddyController', () => {
         message: 'Caddy server not found'
       });
     });
+
+    it('should pass only updatable fields to the service', async () => {
+      caddyService.updateServer.mockResolvedValue({ _id: 'server-id', name: 'n' });
+
+      await request(app)
+        .put('/servers/server-id')
+        .send({ name: 'n', mode: 'sites', status: 'online', lastAppliedHash: 'x', 'name = 1; --': 1 })
+        .expect(200);
+
+      expect(caddyService.updateServer).toHaveBeenCalledWith('server-id', { name: 'n', mode: 'sites' });
+    });
+
+    it('should reject an unknown mode and an empty update', async () => {
+      await request(app).put('/servers/server-id').send({ mode: 'bogus' }).expect(400);
+      await request(app).put('/servers/server-id').send({ status: 'online' }).expect(400);
+      expect(caddyService.updateServer).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteServer', () => {

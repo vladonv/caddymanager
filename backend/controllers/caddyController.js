@@ -1,6 +1,14 @@
 const caddyService = require('../services/caddyService');
 const caddyServersRepository = require('../repositories/caddyServersRepository');
 const auditService = require('../services/auditService');
+const siteService = require('../services/siteService');
+
+// Fields a client may change through PUT /servers/:id. Everything else
+// (status, lastPinged, activeConfig, lastApplied*) is maintained by the
+// server itself; the keys also become SQL column names, so they must not
+// come from the request unchecked.
+const UPDATABLE_SERVER_FIELDS = ['name', 'description', 'apiUrl', 'apiPort', 'adminApiPath', 'active', 'tags', 'mode'];
+const SERVER_MODES = ['config', 'sites'];
 
 /**
  * Caddy Controller - Handles all HTTP requests related to Caddy servers
@@ -147,7 +155,21 @@ const caddyController = {
   updateServer: async (req, res) => {
     try {
       const serverId = req.params.id;
-      const updateData = req.body;
+      const updateData = {};
+      for (const key of UPDATABLE_SERVER_FIELDS) {
+        if (req.body && req.body[key] !== undefined) updateData[key] = req.body[key];
+      }
+      if (updateData.mode !== undefined) {
+        if (!SERVER_MODES.includes(updateData.mode)) {
+          return res.status(400).json({ success: false, message: `mode must be one of: ${SERVER_MODES.join(', ')}` });
+        }
+        if (updateData.mode === 'sites' && (process.env.DB_ENGINE || 'sqlite') !== 'sqlite') {
+          return res.status(400).json({ success: false, message: 'sites mode requires DB_ENGINE=sqlite' });
+        }
+      }
+      if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ success: false, message: `Nothing to update; allowed fields: ${UPDATABLE_SERVER_FIELDS.join(', ')}` });
+      }
       
       const updatedServer = await caddyService.updateServer(serverId, updateData);
       
@@ -204,6 +226,9 @@ const caddyController = {
           message: 'Caddy server not found'
         });
       }
+
+      // The sites stay; only their attachments to this server go
+      siteService.removeServerLinks(serverId);
 
       // Log the server deletion to audit log
       await auditService.logAction({

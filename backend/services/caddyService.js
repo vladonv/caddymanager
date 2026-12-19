@@ -128,6 +128,9 @@ class CaddyService {
     if (!server) {
       throw new Error('Server not found');
     }
+    if (server.mode === 'sites') {
+      throw new Error('Server is in sites mode: its config is composed from its sites; apply those instead');
+    }
     
     const axiosInstance = this.createAxiosInstance(server);
     try {
@@ -493,6 +496,15 @@ volumes:
         continue;
       }
       
+      if (server.mode === 'sites') {
+        results.failed.push({
+          serverId,
+          name: server.name,
+          error: 'Server is in sites mode: its config is composed from its sites; apply those instead'
+        });
+        continue;
+      }
+
       try {
         console.log(`Applying to server ${server.name} (${server._id}) at ${server.apiUrl}:${server.apiPort}${server.adminApiPath}`);
         

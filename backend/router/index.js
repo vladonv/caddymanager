@@ -6,6 +6,7 @@ const apiKeyRoutes = require('./apiKeyRoutes');
 const auditLogRoutes = require('./auditLogRoutes');
 const buildInfoRoutes = require('./buildInfoRoutes');
 const metricsRoutes = require('./metricsRoutes');
+const siteRoutes = require('./siteRoutes');
 
 const router = express.Router();
 
@@ -35,6 +36,9 @@ const API_PREFIX = '/api/v1';
 
 // Mount Caddy routes
 router.use(`${API_PREFIX}/caddy`, caddyRoutes);
+
+// Mount Sites routes (/sites/* and /caddy/servers/:id/sites/*)
+router.use(API_PREFIX, siteRoutes);
 
 // Mount Convert routes
 router.use(`${API_PREFIX}/convert`, convertRoutes);

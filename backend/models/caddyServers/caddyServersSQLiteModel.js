@@ -23,6 +23,21 @@ function ensureTable() {
 			createdAt TEXT NOT NULL,
 			updatedAt TEXT NOT NULL
 		)`).run();
+
+		// Columns added later; ALTER fails harmlessly when they already exist.
+		// mode: 'config' = one whole JSON configuration (original behaviour),
+		//       'sites'  = composed from the sites attached to the server
+		for (const ddl of [
+			"ALTER TABLE caddy_servers ADD COLUMN mode TEXT NOT NULL DEFAULT 'config'",
+			'ALTER TABLE caddy_servers ADD COLUMN lastAppliedHash TEXT',
+			'ALTER TABLE caddy_servers ADD COLUMN lastAppliedAt TEXT'
+		]) {
+			try {
+				dbInstance.prepare(ddl).run();
+			} catch (err) {
+				if (!/duplicate column/i.test(err.message)) throw err;
+			}
+		}
 	} catch (error) {
 		console.error('Error ensuring caddy_servers table:', error.message);
 	}
@@ -35,8 +50,8 @@ const CaddyServersSQLiteModel = {
 		const db = getDB();
 		const now = new Date();
 		const stmt = db.prepare(`INSERT INTO caddy_servers (
-			name, apiUrl, apiPort, adminApiPath, active, tags, description, lastPinged, status, activeConfig, createdAt, updatedAt
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+			name, apiUrl, apiPort, adminApiPath, active, tags, description, lastPinged, status, activeConfig, mode, createdAt, updatedAt
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 		const info = stmt.run(
 			server.name,
 			server.apiUrl,
@@ -48,6 +63,7 @@ const CaddyServersSQLiteModel = {
 			server.lastPinged ? new Date(server.lastPinged).toISOString() : null,
 			server.status || 'unknown',
 			server.activeConfig || null,
+			server.mode === 'sites' ? 'sites' : 'config',
 			now.toISOString(),
 			now.toISOString()
 		);
@@ -121,6 +137,9 @@ const CaddyServersSQLiteModel = {
 				} else {
 					updateValues.push(null);
 				}
+			} else if (key === 'lastAppliedAt') {
+				updateFields.push(`${key} = ?`);
+				updateValues.push(updateData[key] ? new Date(updateData[key]).toISOString() : null);
 			} else if (key === 'active') {
 				updateFields.push(`${key} = ?`);
 				updateValues.push(updateData[key] ? 1 : 0);
@@ -171,6 +190,8 @@ const CaddyServersSQLiteModel = {
 			activeConfig: row.activeConfig ? String(row.activeConfig) : null, // Convert to string for Vue components
 			tags: row.tags ? JSON.parse(row.tags) : [],
 			lastPinged: row.lastPinged ? new Date(row.lastPinged) : null,
+			mode: row.mode || 'config',
+			lastAppliedAt: row.lastAppliedAt ? new Date(row.lastAppliedAt) : null,
 			createdAt: row.createdAt ? new Date(row.createdAt) : null,
 			updatedAt: row.updatedAt ? new Date(row.updatedAt) : null
 		};
