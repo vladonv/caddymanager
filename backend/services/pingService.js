@@ -1,5 +1,6 @@
 const axios = require('axios');
 const CaddyServer = require('../models/caddyServers');
+const siteService = require('./siteService');
 
 // Environment variables
 const PING_INTERVAL = process.env.PING_INTERVAL || 300000; // Default to 5 minutes (300000 ms) if not set
@@ -64,10 +65,27 @@ const pingServer = async (server) => {
       timestamp: now
     });
 
-    await CaddyServer.findByIdAndUpdate(server._id, {
-      status: status,
-      lastPinged: now
-    });
+    const update = { status, lastPinged: now };
+
+    // Sites mode: compare the running config with the last apply. The ping
+    // usually fetches it already (adminApiPath defaults to /config/).
+    if (status === 'online' && server.mode === 'sites' && server.lastAppliedHash) {
+      try {
+        const isFullConfig = /^\/config\/?$/.test(server.adminApiPath || '/config/');
+        const running = isFullConfig ? response.data
+          : (await axios.get(`${server.apiUrl}:${server.apiPort}/config/`, { timeout: parseInt(PING_TIMEOUT, 10) })).data;
+        update.configDrift = siteService.driftOf(server, running);
+        if (update.configDrift !== server.configDrift) {
+          log(update.configDrift ? 'warn' : 'info',
+            `Server ${server.name}: running config ${update.configDrift ? 'DRIFTED from' : 'matches'} the last apply`,
+            { serverId: server._id });
+        }
+      } catch (err) {
+        log('error', `Drift check failed for ${server.name}: ${err.message}`, { serverId: server._id });
+      }
+    }
+
+    await CaddyServer.findByIdAndUpdate(server._id, update);
     
     log('debug', `Updated database status for ${server.name} to: ${status}`);
     

@@ -209,6 +209,15 @@ const siteService = {
   SiteError,
   configHash,
 
+  /**
+   * Drift of a sites-mode server, given the config it is running now.
+   * @returns {boolean|null} null when it was never applied (nothing to compare)
+   */
+  driftOf(server, runningConfig) {
+    if (server.mode !== 'sites' || !server.lastAppliedHash) return null;
+    return configHash(runningConfig) !== server.lastAppliedHash;
+  },
+
   listSites() {
     assertSupported();
     return siteModel.findAll();
@@ -350,7 +359,12 @@ const siteService = {
     result.running = await runningConfig(server);
     const runningHash = configHash(result.running);
     if (result.config) result.inSync = runningHash === configHash(result.config);
-    if (server.lastAppliedHash) result.driftFromLastApplied = runningHash !== server.lastAppliedHash;
+    if (server.lastAppliedHash) {
+      result.driftFromLastApplied = runningHash !== server.lastAppliedHash;
+      if (server.configDrift !== result.driftFromLastApplied) {
+        await caddyServersRepository.findByIdAndUpdate(serverId, { configDrift: result.driftFromLastApplied }, { new: true });
+      }
+    }
     return result;
   },
 
@@ -392,7 +406,8 @@ const siteService = {
 
     const hash = configHash(config);
     const appliedAt = new Date();
-    await caddyServersRepository.findByIdAndUpdate(serverId, { lastAppliedHash: hash, lastAppliedAt: appliedAt }, { new: true });
+    await caddyServersRepository.findByIdAndUpdate(serverId,
+      { lastAppliedHash: hash, lastAppliedAt: appliedAt, configDrift: false }, { new: true });
     return { hash, appliedAt, sites: composed.segments, warnings };
   },
 

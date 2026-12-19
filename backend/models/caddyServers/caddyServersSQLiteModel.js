@@ -30,7 +30,10 @@ function ensureTable() {
 		for (const ddl of [
 			"ALTER TABLE caddy_servers ADD COLUMN mode TEXT NOT NULL DEFAULT 'config'",
 			'ALTER TABLE caddy_servers ADD COLUMN lastAppliedHash TEXT',
-			'ALTER TABLE caddy_servers ADD COLUMN lastAppliedAt TEXT'
+			'ALTER TABLE caddy_servers ADD COLUMN lastAppliedAt TEXT',
+			// sites mode: 1 = running config differs from the last apply,
+			// 0 = matches, NULL = not known (never applied / not checked)
+			'ALTER TABLE caddy_servers ADD COLUMN configDrift INTEGER'
 		]) {
 			try {
 				dbInstance.prepare(ddl).run();
@@ -140,6 +143,9 @@ const CaddyServersSQLiteModel = {
 			} else if (key === 'lastAppliedAt') {
 				updateFields.push(`${key} = ?`);
 				updateValues.push(updateData[key] ? new Date(updateData[key]).toISOString() : null);
+			} else if (key === 'configDrift') {
+				updateFields.push(`${key} = ?`);
+				updateValues.push(updateData[key] === null || updateData[key] === undefined ? null : (updateData[key] ? 1 : 0));
 			} else if (key === 'active') {
 				updateFields.push(`${key} = ?`);
 				updateValues.push(updateData[key] ? 1 : 0);
@@ -192,6 +198,7 @@ const CaddyServersSQLiteModel = {
 			lastPinged: row.lastPinged ? new Date(row.lastPinged) : null,
 			mode: row.mode || 'config',
 			lastAppliedAt: row.lastAppliedAt ? new Date(row.lastAppliedAt) : null,
+			configDrift: row.configDrift === null || row.configDrift === undefined ? null : !!row.configDrift,
 			createdAt: row.createdAt ? new Date(row.createdAt) : null,
 			updatedAt: row.updatedAt ? new Date(row.updatedAt) : null
 		};

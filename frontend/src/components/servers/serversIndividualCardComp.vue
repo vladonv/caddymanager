@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import ServerSitesStatusBadgeComp from '@/components/sites/serverSitesStatusBadgeComp.vue'
 import { ServerIcon, EllipsisHorizontalIcon, ArrowPathIcon, EyeIcon, CogIcon } from '@heroicons/vue/24/outline'
 import { useCaddyServersStore } from '@/stores/caddyServersStore'
 import { useCaddyConfigsStore } from '@/stores/caddyConfigsStore'
@@ -335,6 +336,7 @@ const hasTags = computed(() => {
         <dd class="flex items-start gap-x-2">
           <div class="font-medium text-gray-900 flex items-center">
             {{ serverStatus || 'Unknown' }}
+            <ServerSitesStatusBadgeComp :server="server" class="ml-2" />
             <button
               @click="checkServerStatus"
               class="ml-2 inline-flex items-center text-gray-500 hover:text-tertiary focus:outline-none"

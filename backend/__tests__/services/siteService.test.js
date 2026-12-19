@@ -186,8 +186,14 @@ describe('siteService', () => {
       expect(p.inSync).toBe(true);
       expect(p.driftFromLastApplied).toBe(false);
 
+      expect(stored.configDrift).toBe(false);
+
       state.running = { apps: {} }; // e.g. Caddy restarted from its Caddyfile
       expect((await siteService.preview(srv.id)).driftFromLastApplied).toBe(true);
+      expect((await caddyServersRepository.findById(srv.id)).configDrift).toBe(true);
+
+      await siteService.apply(srv.id);
+      expect((await caddyServersRepository.findById(srv.id)).configDrift).toBe(false);
     });
 
     test('refuses to apply outside sites mode or with nothing enabled', async () => {

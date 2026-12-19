@@ -8,6 +8,9 @@
               :class="isSitesMode ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'">
           {{ isSitesMode ? 'sites mode' : 'config mode' }}
         </span>
+        <span v-if="server.configDrift === true"
+              class="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"
+              title="The running config differs from the last apply">drift</span>
       </h3>
       <div class="flex flex-wrap gap-2">
         <button :class="btnLight" @click="openEditor(null)">
@@ -47,6 +50,17 @@
         <button class="text-xs text-gray-500 hover:text-gray-700 underline" @click="confirmMode('config')">
           Switch back to config mode
         </button>
+      </div>
+
+      <div v-if="isSitesMode && server.configDrift === true"
+           class="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-800 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <b>Drift:</b> the config Caddy runs now differs from what was applied last
+          ({{ formatDate(server.lastAppliedAt) }}). Caddy was probably restarted from its own config file,
+          or its config was changed directly. Check “Preview &amp; apply” and apply again.
+        </span>
+        <button class="inline-flex items-center px-3 py-1 text-sm rounded-md text-white bg-red-600 hover:bg-red-700"
+                @click="showApply = true">Review &amp; re-apply</button>
       </div>
 
       <div v-if="error" class="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700">{{ error }}</div>
@@ -271,5 +285,7 @@ onMounted(async () => {
   refresh()
 })
 watch(() => props.serverId, refresh)
+// preview re-checks drift on the server side; pick that up when the dialog closes
+watch(showApply, (open) => { if (!open) serversStore.fetchServerById(props.serverId) })
 </script>
 

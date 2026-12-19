@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import ServerSitesStatusBadgeComp from '@/components/sites/serverSitesStatusBadgeComp.vue';
 import { ServerIcon, PlusIcon, ArrowPathIcon, EyeIcon, PencilIcon, TrashIcon, CogIcon } from '@heroicons/vue/24/outline';
 import { useCaddyServersStore } from '@/stores/caddyServersStore';
 import { useCaddyConfigsStore } from '@/stores/caddyConfigsStore';
@@ -173,6 +174,7 @@ const getStatusClass = (status) => {
                 <span :class="['inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset', getStatusClass(server.status)]">
                   {{ server.status || 'Unknown' }}
                 </span>
+                <ServerSitesStatusBadgeComp :server="server" class="ml-1" />
               </td>
               <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">{{ server.apiUrl }}:{{ server.apiPort }}</td>
               <td class="whitespace-nowrap px-3 py-4 text-sm">
