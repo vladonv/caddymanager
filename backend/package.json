@@ -55,7 +55,8 @@
   "allowScripts": {
     "better-sqlite3": false,
     "@scarf/scarf": false,
-    "mongodb-memory-server": false
+    "mongodb-memory-server": false,
+    "@parcel/watcher": false
   },
   "overrides": {
     "glob": "^15.0.9",
