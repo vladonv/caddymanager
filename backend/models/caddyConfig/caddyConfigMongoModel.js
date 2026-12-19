@@ -62,7 +62,7 @@ caddyConfigSchema.virtual('content').get(function() {
 });
 
 // Pre-save hook to ensure backward compatibility
-caddyConfigSchema.pre('save', function(next) {
+caddyConfigSchema.pre('save', function() {
   // Ensure backward compatibility - if we have a single server field populated, make sure it's also in the servers array
   if (this.server && this.servers && !this.servers.some(s => s.equals(this.server))) {
     this.servers.push(this.server);
@@ -72,8 +72,6 @@ caddyConfigSchema.pre('save', function(next) {
   if ((!this.servers || this.servers.length === 0) && this.server) {
     this.servers = [this.server];
   }
-
-  next();
 });
 
 // Create the model

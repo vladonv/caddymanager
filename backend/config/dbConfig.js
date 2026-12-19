@@ -4,16 +4,11 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 const dbConfig = {
   uri: process.env.MONGODB_URI || '', 
-  options: {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  },
+  // useNewUrlParser/useUnifiedTopology were removed in MongoDB driver 4+
+  options: {},
   isProduction,
   memoryServerOptions: {
     instance: { dbName: 'caddyManagerDevDB' },
-    binary: {
-      version: '6.0.4', // Use a stable version
-    },
   },
 };
 

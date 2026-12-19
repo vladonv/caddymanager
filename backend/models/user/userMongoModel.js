@@ -55,18 +55,14 @@ const userSchema = new mongoose.Schema({
 });
 
 // Pre-save hook to hash passwords before saving
-userSchema.pre('save', async function(next) {
+// (Mongoose 9: no next() callback; a thrown error aborts the save)
+userSchema.pre('save', async function() {
   // Only hash the password if it's modified or new
-  if (!this.isModified('password')) return next();
-  
-  try {
-    // Generate salt and hash password
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
-  }
+  if (!this.isModified('password')) return;
+
+  // Generate salt and hash password
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
 });
 
 // Method to compare passwords
